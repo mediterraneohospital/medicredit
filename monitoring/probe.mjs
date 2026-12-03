@@ -1,5 +1,6 @@
 import {readFile, writeFile, appendFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
+import {completeCoverage} from './coverage.mjs';
 
 export function validate(projects) {
   if (!Array.isArray(projects) || !projects.length) throw new Error('Empty inventory');
@@ -42,6 +43,7 @@ export async function probe(p, {request = fetch, sleep = ms => new Promise(r => 
 export async function main() {
   const projects = JSON.parse(await readFile(new URL('./projects.json', import.meta.url)));
   validate(projects);
+  if (!completeCoverage(projects)) throw new Error('Project inventory does not match required coverage');
   const results = await Promise.all(projects.map(p => probe(p)));
   const report = {checkedAt:new Date().toISOString(), results};
   await writeFile('supabase-monitor-report.json', JSON.stringify(report,null,2));

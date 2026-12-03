@@ -1,5 +1,6 @@
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
+import {completeCoverage} from './coverage.mjs';
 export const title='Supabase monitor: database check failed';
 export async function notify(report, api, runUrl) {
   let issues=[];
@@ -8,7 +9,9 @@ export async function notify(report, api, runUrl) {
     issues.push(...batch.filter(i=>!i.pull_request && i.title===title && i.user?.login==='github-actions[bot]'));
     if(batch.length<100) break;
   }
-  const failed=report.results.filter(r=>!r.ok);
+  const results=Array.isArray(report?.results)?report.results:[];
+  const failed=results.filter(r=>r.ok!==true);
+  if(!completeCoverage(results)) failed.push({ref:'inventory',failure:'incomplete-or-unexpected-project-coverage',status:0});
   if(failed.length && !issues.length) {
     await api('POST','/issues',{title,body:`Database probes failed. No application records were read or modified.\n\n${failed.map(r=>`- ${r.ref}: ${r.failure} (HTTP ${r.status})`).join('\n')}\n\nRun: ${runUrl}\n\n@danal8 please review. This issue closes automatically after all probes recover.`});
     return 'opened';
