@@ -26,3 +26,7 @@ export async function saveCompany(c){if(!c.name.trim())throw Error('Απαιτε
 export async function upload(file,caseId){if(file.size>10*1024*1024)throw Error('Το PDF πρέπει να είναι έως 10 MB.');if(new TextDecoder().decode(await file.slice(0,5).arrayBuffer())!=='%PDF-')throw Error('Το αρχείο δεν είναι έγκυρο PDF.');const id=caseId+'/'+crypto.randomUUID()+'.pdf';await api('/storage/v1/object/mc-documents/'+id,{method:'POST',body:new Blob([file],{type:'application/pdf'}),headers:{'Content-Type':'application/pdf'}});return {path:id,name:file.name};}
 export async function fileURL(file){const d=await api('/storage/v1/object/sign/mc-documents/'+file.path,{method:'POST',body:{expiresIn:60}});return base+'/storage/v1'+d.signedURL;}
 
+
+export async function deleteCase(id,version){
+ return api('/rest/v1/rpc/mc_delete_case',{method:'POST',body:{p_id:id,p_version:version}});
+}
